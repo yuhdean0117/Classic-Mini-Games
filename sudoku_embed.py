@@ -443,16 +443,52 @@ def build_sudoku_iframe_html() -> str:
     return true;
   }
 
+  function countSolutions(g, limit = 2) {
+    let bestR = -1, bestC = -1, bestCands = null;
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (g[r][c] !== 0) continue;
+        const cands = [];
+        for (let n = 1; n <= 9; n++) {
+          if (canPlace(g, r, c, n)) cands.push(n);
+        }
+        if (cands.length === 0) return 0;
+        if (!bestCands || cands.length < bestCands.length) {
+          bestR = r; bestC = c; bestCands = cands;
+          if (cands.length === 1) break;
+        }
+      }
+      if (bestCands && bestCands.length === 1) break;
+    }
+    if (!bestCands) return 1;
+    let total = 0;
+    for (const n of bestCands) {
+      g[bestR][bestC] = n;
+      total += countSolutions(g, limit - total);
+      g[bestR][bestC] = 0;
+      if (total >= limit) return total;
+    }
+    return total;
+  }
+
   function generatePuzzle(d) {
     const full = Array.from({ length: 9 }, () => Array(9).fill(0));
     solveFill(full);
     solution = full.map((row) => [...row]);
     board = full.map((row) => [...row]);
     const coords = shuffle(Array.from({ length: 81 }, (_, i) => [Math.floor(i / 9), i % 9]));
-    const removeCount = 81 - CLUES[d];
-    for (let i = 0; i < removeCount; i++) {
-      const [r, c] = coords[i];
+    const targetRemovals = 81 - CLUES[d];
+    let removed = 0;
+    for (const [r, c] of coords) {
+      if (removed >= targetRemovals) break;
+      const backup = board[r][c];
       board[r][c] = 0;
+      const testGrid = board.map((row) => [...row]);
+      if (countSolutions(testGrid, 2) === 1) {
+        removed++;
+      } else {
+        board[r][c] = backup;
+      }
     }
     given = board.map((row) => row.map((v) => v !== 0));
     notes = Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => new Set()));
@@ -549,7 +585,7 @@ def build_sudoku_iframe_html() -> str:
   function checkSolved() {
     for (let r = 0; r < 9; r++) {
       for (let c = 0; c < 9; c++) {
-        if (board[r][c] !== solution[r][c]) return false;
+        if (board[r][c] === 0 || hasConflict(r, c, board[r][c])) return false;
       }
     }
     solved = true;

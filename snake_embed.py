@@ -608,6 +608,7 @@ def build_snake_iframe_html() -> str:
             endGame(true);
             return;
           }
+          const clearedStage = mazeStage;
           mazeStage++;
           mazeApples = 0;
           buildMazeWalls(mazeStage);
@@ -616,11 +617,18 @@ def build_snake_iframe_html() -> str:
           dirQueue = [];
           bonus = null;
           food = randomFreeCell();
+          running = false;
+          if (tickTimer !== null) clearTimeout(tickTimer);
           updateMazeHud();
           valScoreEl.textContent = String(score);
           valLenEl.textContent = String(snake.length);
           saveRec();
           draw();
+          const nextDef = MAZE_STAGES[mazeStage - 1];
+          ovTitleEl.textContent = `🎉 第 ${clearedStage} 關過關！（+100 分）`;
+          ovDescEl.innerHTML = `下一關：<strong>🏰 第 ${mazeStage} 關「${nextDef.name}」</strong>（目標 ${nextDef.target} 顆 🍎）<br/>看清楚新迷宮後，按任意方向鍵或點下方按鈕出發！`;
+          btnOvStartEl.textContent = `進入第 ${mazeStage} 關`;
+          overlayEl.classList.add("show");
           return;
         }
       }
@@ -872,6 +880,13 @@ def build_snake_iframe_html() -> str:
     touchModeOverride = null;
     setTouchMode(detectTouchDevice(), "auto");
   });
+
+  // 按鈕／選單操作後自動釋放焦點，避免空白鍵暫停誤觸重開
+  document.addEventListener("click", (e) => {
+    const el = e.target && e.target.closest ? e.target.closest("button, input") : null;
+    if (el && el.blur) el.blur();
+  });
+  selMazeEl.addEventListener("change", () => selMazeEl.blur());
 
   setTouchMode(detectTouchDevice(), "auto");
   resetBoard(false);

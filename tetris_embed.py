@@ -810,6 +810,12 @@ def build_tetris_iframe_html() -> str:
     else startNewGame();
   });
 
+  // 按鈕與勾選盒點擊後自動釋放焦點，避免 Space 硬降誤觸按鈕
+  document.addEventListener("click", (e) => {
+    const el = e.target && e.target.closest ? e.target.closest("button, input, select") : null;
+    if (el && el.blur) el.blur();
+  });
+
   setTouchMode(detectTouchDevice(), "auto");
   startNewGame();
 })();

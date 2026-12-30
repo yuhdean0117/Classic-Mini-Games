@@ -219,6 +219,7 @@ def build_gomoku_iframe_html() -> str:
   let hoverCell = null;
   let pendingCell = null; // 手機防誤觸預覽格
   let aiThinking = false;
+  let aiTimerId = null;
   let touchMode = false;
   let touchModeOverride = null;
 
@@ -419,7 +420,9 @@ def build_gomoku_iframe_html() -> str:
     if (mode !== "pvp" && turn === 2 && !gameOver) {
       aiThinking = true;
       turnLabelEl.textContent = "🤖 電腦思考中...";
-      setTimeout(() => {
+      if (aiTimerId !== null) clearTimeout(aiTimerId);
+      aiTimerId = setTimeout(() => {
+        aiTimerId = null;
         aiThinking = false;
         if (gameOver) return;
         const [ar, ac] = chooseAiMove();
@@ -547,8 +550,13 @@ def build_gomoku_iframe_html() -> str:
   });
 
   function undo() {
-    if (aiThinking || history.length === 0) return;
-    const steps = (mode !== "pvp" && history.length >= 2 && !gameOver) ? 2 : 1;
+    if (aiTimerId !== null) {
+      clearTimeout(aiTimerId);
+      aiTimerId = null;
+      aiThinking = false;
+    }
+    if (history.length === 0) return;
+    const steps = (mode !== "pvp" && history.length >= 2 && !gameOver && turn === 1) ? 2 : 1;
     for (let i = 0; i < steps && history.length > 0; i++) {
       const last = history.pop();
       board[last.r][last.c] = 0;
@@ -563,6 +571,10 @@ def build_gomoku_iframe_html() -> str:
   }
 
   function startNewGame(newMode = mode) {
+    if (aiTimerId !== null) {
+      clearTimeout(aiTimerId);
+      aiTimerId = null;
+    }
     mode = newMode;
     board = Array.from({ length: N }, () => Array(N).fill(0));
     history = [];

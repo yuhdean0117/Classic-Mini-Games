@@ -521,6 +521,17 @@ def build_breakout_iframe_html() -> str:
     }
   }
 
+  function enforceMinVy(b) {
+    const minVy = 1.35;
+    if (Math.abs(b.vy) < minVy) {
+      const spd = Math.hypot(b.vx, b.vy) || 4.5;
+      const signY = b.vy < 0 ? -1 : 1;
+      const signX = b.vx < 0 ? -1 : 1;
+      b.vy = signY * minVy;
+      b.vx = signX * Math.sqrt(Math.max(1.0, spd * spd - minVy * minVy));
+    }
+  }
+
   function step() {
     const now = performance.now();
     if (paddle.wideUntil > 0 && now > paddle.wideUntil) {
@@ -562,6 +573,7 @@ def build_breakout_iframe_html() -> str:
             const overlapY = Math.min(b.y + b.r - br.y, br.y + br.h - (b.y - b.r));
             if (overlapX < overlapY) b.vx = -b.vx;
             else b.vy = -b.vy;
+            enforceMinVy(b);
           }
           br.hp -= isFire ? 2 : 1;
           if (br.hp <= 0) {
@@ -767,6 +779,13 @@ def build_breakout_iframe_html() -> str:
   });
   btnPauseEl.addEventListener("click", togglePause);
   document.getElementById("btnRestart").addEventListener("click", () => startNewGame(Number(selStageEl.value)));
+
+  // 按鈕／下拉選單操作後自動釋放焦點，避免 Space 發球／暫停誤觸
+  document.addEventListener("click", (e) => {
+    const el = e.target && e.target.closest ? e.target.closest("button, input") : null;
+    if (el && el.blur) el.blur();
+  });
+  selStageEl.addEventListener("change", () => selStageEl.blur());
 
   setTouchMode(detectTouchDevice(), "auto");
   buildStage(1);

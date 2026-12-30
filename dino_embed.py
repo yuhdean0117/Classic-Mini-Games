@@ -561,6 +561,12 @@ def build_dino_iframe_html() -> str:
   btnStartEl.addEventListener("click", startGame);
   document.getElementById("btnRestart").addEventListener("click", startGame);
 
+  // 按鈕與勾選盒點擊後自動釋放焦點，避免 Space 跳躍誤觸重開或音效開關
+  document.addEventListener("click", (e) => {
+    const el = e.target && e.target.closest ? e.target.closest("button, input, select") : null;
+    if (el && el.blur) el.blur();
+  });
+
   setTouchMode(detectTouchDevice(), "auto");
   saveBest(0);
   draw();
