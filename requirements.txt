@@ -1,0 +1,2 @@
+streamlit>=1.69.0
+tzdata>=2024.1
